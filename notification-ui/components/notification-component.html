@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Notification Component</title>
+<style>
+/* ===== DEMO BACKDROP ONLY (delete these 3 lines in your project) ===== */
+html, body { margin:0; min-height:100%; }
+body { background:radial-gradient(900px 500px at 70% 0%, #2c1a11, #1b110c) fixed; font-family:system-ui,-apple-system,sans-serif; }
+
+/* ===== NOTIFICATION CSS ===== */
+:root { --nc-acc:#c1572e; --nc-acc2:#e0703f; --nc-link:#ffc79f; --nc-glass:rgba(255,255,255,.25); --nc-border:rgba(255,255,255,.3); --nc-bub:rgba(255,255,255,.16); }
+.nc, .nc-pop { font-family:system-ui,-apple-system,sans-serif; }
+.nc svg, .nc-pop svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.nc { position:fixed; top:calc(16px + env(safe-area-inset-top,0px)); right:16px; z-index:50; }
+.nc-bell { position:relative; width:42px; height:42px; border-radius:50%; border:1px solid var(--nc-border); background:var(--nc-glass); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); color:#fff; cursor:pointer; display:grid; place-items:center; transition:transform .2s ease; }
+.nc-bell:active { transform:scale(.92); }
+.nc-badge { position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px; box-sizing:border-box; border-radius:9px; background:#ef4444; color:#fff; font-size:11px; font-weight:700; display:grid; place-items:center; transition:transform .4s cubic-bezier(.22,1,.36,1); }
+.nc-badge.zero { transform:scale(0); }
+.nc-panel { position:absolute; top:calc(100% + 10px); right:0; width:min(360px, calc(100vw - 32px)); transform:translateY(-10px) scale(.96); transform-origin:top right; opacity:0; pointer-events:none; border-radius:20px; background:var(--nc-glass); border:1px solid var(--nc-border); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); box-shadow:0 16px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.3); color:#fff; overflow:hidden; transition:opacity .6s ease, transform .7s cubic-bezier(.22,1,.36,1); }
+.nc-panel.open { opacity:1; transform:none; pointer-events:auto; }
+.nc-ph { display:flex; justify-content:space-between; align-items:center; padding:14px 16px 8px; font-size:14px; }
+.nc-lk { background:none; border:0; color:var(--nc-link); font-size:12px; font-weight:600; cursor:pointer; padding:4px; }
+.nc-tabs { display:flex; gap:6px; padding:0 16px 8px; }
+.nc-tab { border:0; background:transparent; color:rgba(255,255,255,.75); font-size:12px; font-weight:600; padding:5px 12px; border-radius:999px; cursor:pointer; transition:background .25s ease, color .25s ease; }
+.nc-tab.on { background:var(--nc-bub); color:#fff; }
+.nc-list { max-height:300px; overflow-y:auto; padding:0 8px 4px; }
+.nc-it { display:flex; gap:10px; align-items:flex-start; width:100%; box-sizing:border-box; text-align:left; border:0; background:transparent; color:inherit; padding:10px 8px; border-radius:12px; cursor:pointer; font:inherit; transition:background .25s ease; }
+.nc-it.an { animation:nc-in .6s cubic-bezier(.22,1,.36,1) both; }
+.nc-it:hover { background:var(--nc-bub); }
+.nc-it .a { flex:none; width:36px; height:36px; border-radius:50%; background:var(--nc-bub); display:grid; place-items:center; font-size:12px; font-weight:600; }
+.nc-it .tx { flex:1; min-width:0; }
+.nc-it .tt { font-size:13px; font-weight:600; margin:0; }
+.nc-it .bd { font-size:12px; color:rgba(255,255,255,.8); margin:2px 0 0; line-height:1.35; }
+.nc-it .tm { font-size:11px; color:rgba(255,255,255,.65); margin:4px 0 0; }
+.nc-it .u { flex:none; width:8px; height:8px; border-radius:50%; background:var(--nc-acc2); margin-top:6px; transition:transform .35s cubic-bezier(.22,1,.36,1); }
+.nc-it.read .u { transform:scale(0); }
+.nc-empty { padding:28px 16px; text-align:center; font-size:13px; color:rgba(255,255,255,.75); }
+.nc-pf { padding:6px 16px 12px; display:flex; justify-content:center; border-top:1px solid var(--nc-border); }
+@keyframes nc-in { from { opacity:0; transform:translateY(10px); } }
+.nc-pop { position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.35); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); opacity:0; pointer-events:none; transition:opacity .5s ease; }
+.nc-pop.show { opacity:1; pointer-events:auto; }
+.nc-box { position:relative; width:100%; max-width:440px; opacity:0; transform:translateY(16px) scale(.9); transition:transform .45s cubic-bezier(.22,1,.36,1), opacity .4s ease; }
+.nc-pop.show .nc-box { opacity:1; transform:none; transition:transform .7s cubic-bezier(.22,1,.36,1), opacity .5s ease; }
+.nc-card { border-radius:22px; padding:8px; background:var(--nc-glass); border:1px solid var(--nc-border); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); box-shadow:0 20px 50px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.3); color:#fff; }
+.nc-pt { font-size:18px; font-weight:600; padding:14px 16px 8px; }
+.nc-body { display:flex; align-items:flex-start; gap:14px; padding:8px 16px 16px; }
+.nc-av { position:relative; flex:none; width:48px; height:48px; border-radius:50%; background:var(--nc-bub); display:grid; place-items:center; font-size:14px; font-weight:600; }
+.nc-dot { position:absolute; right:0; bottom:0; width:12px; height:12px; border-radius:50%; background:#22c55e; border:2px solid #3a2a22; box-sizing:border-box; }
+.nc-ptx { flex:1; min-width:0; text-align:left; }
+.nc-name { margin:0; font-size:14px; font-weight:600; }
+.nc-role { margin:2px 0 10px; font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--nc-link); }
+.nc-bub { margin:0 0 10px; padding:10px 12px; border-radius:4px 14px 14px 14px; background:var(--nc-bub); font-size:13px; line-height:1.4; }
+.nc-meta { margin:0; font-size:11px; color:rgba(255,255,255,.7); }
+.nc-send { flex:none; align-self:flex-end; width:38px; height:38px; border-radius:50%; border:0; background:var(--nc-acc); color:#fff; cursor:pointer; display:grid; place-items:center; transition:transform .15s ease; }
+.nc-send:active { transform:scale(.88); }
+.nc-close { position:absolute; top:-10px; right:-10px; width:30px; height:30px; border-radius:50%; border:1px solid var(--nc-border); background:#3a2a22; color:#fff; cursor:pointer; display:grid; place-items:center; box-shadow:0 4px 12px rgba(0,0,0,.35); transition:transform .25s ease, background .25s ease; }
+.nc-close:hover { background:var(--nc-acc); transform:rotate(90deg); }
+.nc-close svg { width:16px; height:16px; }
+.nc-rbox { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .55s cubic-bezier(.22,1,.36,1), opacity .4s ease; }
+.nc-rbox.open { grid-template-rows:1fr; opacity:1; }
+.nc-rin { overflow:hidden; min-height:0; padding:0 16px; }
+.nc-rin > :last-child { margin-bottom:16px; }
+.nc-txt { width:100%; box-sizing:border-box; resize:none; border-radius:12px; border:1px solid var(--nc-border); background:var(--nc-bub); color:#fff; font:13px system-ui,sans-serif; padding:10px 12px; outline:none; transition:border-color .25s ease; }
+.nc-txt::placeholder { color:rgba(255,255,255,.55); }
+.nc-txt:focus { border-color:var(--nc-link); }
+.nc-foot { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+.nc-cnt { font-size:11px; color:rgba(255,255,255,.65); }
+.nc-submit { background:var(--nc-acc); color:#fff; border:0; border-radius:10px; padding:8px 14px; font:600 13px system-ui,sans-serif; cursor:pointer; transition:transform .15s ease; }
+.nc-submit:active { transform:scale(.95); }
+.nc-msg { margin:12px 0 0; height:16px; font-size:12px; color:rgba(255,255,255,.9); text-align:center; }
+@media (prefers-reduced-motion: reduce) { .nc-panel, .nc-badge, .nc-it .u, .nc-box, .nc-rbox { transition-duration:.01s !important; } .nc-it.an { animation:none; } }
+</style>
+</head>
+<body>
+<!-- ===== NOTIFICATION HTML ===== -->
+<div class="nc">
+  <button id="ncBell" class="nc-bell" aria-label="Open notifications" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="ncBadge" class="nc-badge">3</span></button>
+  <div id="ncPanel" class="nc-panel" role="dialog" aria-label="Notifications">
+    <div class="nc-ph"><strong>Notifications</strong><button id="ncMarkAll" class="nc-lk">Mark all as read</button></div>
+    <div class="nc-tabs"><button class="nc-tab on" data-t="all">All</button><button class="nc-tab" data-t="unread">Unread</button></div>
+    <div id="ncList" class="nc-list"></div>
+    <div class="nc-pf"><button id="ncClear" class="nc-lk">Clear all</button></div>
+  </div>
+</div>
+<div id="ncPop" class="nc-pop" role="dialog" aria-modal="true" aria-label="Message">
+  <div class="nc-box">
+    <div class="nc-card">
+      <div class="nc-pt">Notifications</div>
+      <div class="nc-body">
+        <div class="nc-av"><span id="ncA">CH</span><i class="nc-dot"></i></div>
+        <div class="nc-ptx"><p id="ncN" class="nc-name"></p><p id="ncR" class="nc-role"></p><p id="ncM" class="nc-bub"></p><p id="ncMeta" class="nc-meta"></p></div>
+        <button id="ncReply" class="nc-send" aria-label="Send feedback"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+      </div>
+      <div id="ncRbox" class="nc-rbox"><div class="nc-rin">
+        <textarea id="ncTxt" class="nc-txt" rows="3" maxlength="300" placeholder="Write your feedback..." aria-label="Feedback"></textarea>
+        <div class="nc-foot"><span id="ncCnt" class="nc-cnt">0/300</span><button id="ncSend" class="nc-submit">Send feedback</button></div>
+      </div></div>
+    </div>
+    <button id="ncClose" class="nc-close" aria-label="Dismiss notification"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  </div>
+  <p id="ncMsg" class="nc-msg"></p>
+</div>
+<!-- ===== NOTIFICATION JS ===== -->
+<script>
+let items = [
+  { id:1, a:'CH', t:'Charlie Herwitz', r:'Product Director', b:'Would you like them formatted for a specific use case, like a project management tool?', m:'5 mins ago', u:true },
+  { id:2, a:'AM', t:'Aisha Menon', r:'Restaurant Manager', b:'Table 7 just placed a QR order.', m:'1 hour ago', u:true },
+  { id:3, a:'DK', t:'Dev Kapoor', r:'Kitchen Lead', b:'Inventory is low on paneer and basmati rice.', m:'Yesterday', u:true },
+  { id:4, a:'SY', t:'System', r:'System', b:'Your weekly analytics summary is ready.', m:'2 days ago', u:false }
+];
+const $ = id => document.getElementById(id);
+let tab = 'all';
+function render(anim) {
+  const n = items.filter(i => i.u).length;
+  $('ncBadge').textContent = n; $('ncBadge').classList.toggle('zero', n === 0);
+  const shown = items.filter(i => tab === 'all' || i.u), list = $('ncList');
+  list.innerHTML = shown.length ? '' : '<div class="nc-empty">' + (items.length ? 'No unread notifications' : 'You are all caught up') + '</div>';
+  shown.forEach((i, k) => {
+    const b = document.createElement('button');
+    b.className = 'nc-it' + (i.u ? '' : ' read') + (anim ? ' an' : '');
+    if (anim) b.style.animationDelay = (250 + k * 120) + 'ms';
+    b.innerHTML = '<span class="a">' + i.a + '</span><span class="tx"><p class="tt">' + i.t + '</p><p class="bd">' + i.b + '</p><p class="tm">' + i.m + (i.u ? '' : ' \u00b7 Read') + '</p></span><span class="u"></span>';
+    b.onclick = e => { e.stopPropagation(); i.u = false; render(false); togglePanel(false); openMsg(i); };
+    list.appendChild(b);
+  });
+}
+function togglePanel(open) { $('ncPanel').classList.toggle('open', open); $('ncBell').setAttribute('aria-expanded', open); if (open) render(true); }
+$('ncBell').onclick = e => { e.stopPropagation(); togglePanel(!$('ncPanel').classList.contains('open')); };
+$('ncPanel').onclick = e => e.stopPropagation();
+document.addEventListener('click', () => togglePanel(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { togglePanel(false); closeMsg(); } });
+document.querySelectorAll('.nc-tab').forEach(t => t.onclick = () => { tab = t.dataset.t; document.querySelectorAll('.nc-tab').forEach(x => x.classList.toggle('on', x === t)); render(false); });
+$('ncMarkAll').onclick = () => { items.forEach(i => i.u = false); render(false); };
+$('ncClear').onclick = () => { items = []; render(false); };
+function openMsg(i) {
+  $('ncA').textContent = i.a; $('ncN').textContent = i.t; $('ncR').textContent = i.r; $('ncM').textContent = i.b;
+  $('ncMeta').textContent = i.m + ' \u00b7 Read'; $('ncMsg').textContent = '';
+  resetReply(); $('ncPop').classList.add('show');
+}
+function closeMsg() { $('ncPop').classList.remove('show'); }
+$('ncClose').onclick = closeMsg;
+$('ncPop').addEventListener('click', e => { if (e.target === $('ncPop')) closeMsg(); });
+function setReply(o) { $('ncRbox').classList.toggle('open', o); $('ncMsg').textContent = ''; if (o) setTimeout(() => $('ncTxt').focus(), 400); }
+function resetReply() { $('ncRbox').classList.remove('open'); $('ncTxt').value = ''; $('ncCnt').textContent = '0/300'; }
+$('ncReply').onclick = () => setReply(!$('ncRbox').classList.contains('open'));
+$('ncTxt').oninput = () => { $('ncCnt').textContent = $('ncTxt').value.length + '/300'; };
+$('ncSend').onclick = () => {
+  if (!$('ncTxt').value.trim()) { $('ncMsg').textContent = 'Please write your feedback first.'; return; }
+  /* TODO: send $('ncTxt').value to your backend here */
+  resetReply(); $('ncMsg').textContent = 'Feedback sent \u2713';
+};
+render(false);
+setTimeout(() => togglePanel(true), 1000);
+</script>
+</body>
+</html>
