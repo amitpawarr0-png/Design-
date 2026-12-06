@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notification Inbox</title>
+<style>
+:root { --bg:#fff; --fg:#0f172a; --g1:#c7d2fe; --g3:#bae6fd; --glass:rgba(255,255,255,.25); --gb:rgba(255,255,255,.6); --gfg:#0f172a; --gm:#475569; --gbub:rgba(255,255,255,.4);
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0b1020; --fg:#f1f5f9; --g1:#312e81; --g3:#0c4a6e; --glass:rgba(30,41,59,.25); --gb:rgba(255,255,255,.16); --gfg:#f1f5f9; --gm:#cbd5e1; --gbub:rgba(255,255,255,.09); } }
+:root[data-theme="dark"] { --bg:#0b1020; --fg:#f1f5f9; --g1:#312e81; --g3:#0c4a6e; --glass:rgba(30,41,59,.25); --gb:rgba(255,255,255,.16); --gfg:#f1f5f9; --gm:#cbd5e1; --gbub:rgba(255,255,255,.09); }
+html, body { height:100%; margin:0; }
+body { background:linear-gradient(135deg,var(--g1),var(--bg) 50%,var(--g3)) fixed; color:var(--fg); font-family:system-ui,-apple-system,sans-serif; display:flex; flex-direction:column; align-items:center; }
+.inbox { position:relative; margin-top:14vh; z-index:20; }
+.bell { position:relative; width:48px; height:48px; border-radius:50%; border:1px solid var(--gb); background:var(--glass); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); color:var(--gfg); cursor:pointer; display:grid; place-items:center; transition:transform .2s ease; }
+.bell:active { transform:scale(.92); }
+.bell svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.badge { position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px; box-sizing:border-box; border-radius:9px; background:#ef4444; color:#fff; font-size:11px; font-weight:700; display:grid; place-items:center; transition:transform .4s cubic-bezier(.22,1,.36,1); }
+.badge.zero { transform:scale(0); }
+.panel { position:absolute; top:calc(100% + 12px); left:50%; width:min(360px, calc(100vw - 24px)); transform:translateX(-50%) translateY(-10px) scale(.96); transform-origin:top center; opacity:0; pointer-events:none; border-radius:20px; background:var(--glass); border:1px solid var(--gb); -webkit-backdrop-filter:blur(22px) saturate(1.6); backdrop-filter:blur(22px) saturate(1.6); box-shadow:0 16px 40px rgba(0,0,0,.15), inset 0 1px 0 rgba(255,255,255,.35); color:var(--gfg); overflow:hidden; transition:opacity .6s ease, transform .7s cubic-bezier(.22,1,.36,1); }
+.panel.open { opacity:1; transform:translateX(-50%) translateY(0) scale(1); pointer-events:auto; }
+.ph { display:flex; justify-content:space-between; align-items:center; padding:14px 16px 8px; font-size:14px; }
+.lk { background:none; border:0; color:#3b82f6; font-size:12px; font-weight:600; cursor:pointer; padding:4px; }
+.tabs { display:flex; gap:6px; padding:0 16px 8px; }
+.tab { border:0; background:transparent; color:var(--gm); font-size:12px; font-weight:600; padding:5px 12px; border-radius:999px; cursor:pointer; transition:background .25s ease, color .25s ease; }
+.tab.on { background:var(--gbub); color:var(--gfg); }
+.list { max-height:300px; overflow-y:auto; padding:0 8px 4px; }
+.it { display:flex; gap:10px; align-items:flex-start; width:100%; box-sizing:border-box; text-align:left; border:0; background:transparent; color:inherit; padding:10px 8px; border-radius:12px; cursor:pointer; font:inherit; transition:background .25s ease; }
+.it.an { animation:itin .6s cubic-bezier(.22,1,.36,1) both; }
+.it:hover { background:var(--gbub); }
+.it .a { flex:none; width:36px; height:36px; border-radius:50%; background:var(--gbub); display:grid; place-items:center; font-size:12px; font-weight:600; }
+.it .tx { flex:1; min-width:0; }
+.it .tt { font-size:13px; font-weight:600; margin:0; }
+.it .bd { font-size:12px; color:var(--gm); margin:2px 0 0; line-height:1.35; }
+.it .tm { font-size:11px; color:var(--gm); margin:4px 0 0; }
+.it .u { flex:none; width:8px; height:8px; border-radius:50%; background:#3b82f6; margin-top:6px; transition:transform .35s cubic-bezier(.22,1,.36,1); }
+.it.read .u { transform:scale(0); }
+.empty { padding:28px 16px; text-align:center; font-size:13px; color:var(--gm); }
+.pf { padding:6px 16px 12px; display:flex; justify-content:center; border-top:1px solid var(--gb); }
+@keyframes itin { from { opacity:0; transform:translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .panel, .badge, .it .u { transition-duration:.01s !important; } .it.an { animation:none; } }
+</style>
+</head>
+<body>
+<div class="inbox">
+  <button id="bell" class="bell" aria-label="Open notifications" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="badge" class="badge">3</span></button>
+  <div id="panel" class="panel" role="dialog" aria-label="Notifications">
+    <div class="ph"><strong>Notifications</strong><button id="markall" class="lk">Mark all as read</button></div>
+    <div class="tabs"><button class="tab on" data-t="all">All</button><button class="tab" data-t="unread">Unread</button></div>
+    <div id="list" class="list"></div>
+    <div class="pf"><button id="clear" class="lk">Clear all</button></div>
+  </div>
+</div>
+<script>
+let items = [
+  { id:1, a:'CH', t:'Charlie Herwitz', b:'Would you like them formatted for a specific use case, like a project management tool?', m:'5 mins ago', u:true },
+  { id:2, a:'AM', t:'Aisha Menon', b:'Shared the Q4 roadmap with you.', m:'1 hour ago', u:true },
+  { id:3, a:'DK', t:'Dev Kapoor', b:'Your pull request was approved.', m:'Yesterday', u:true },
+  { id:4, a:'SY', t:'System', b:'Your weekly summary is ready.', m:'2 days ago', u:false }
+];
+let tab = 'all';
+const bell = document.getElementById('bell'), panel = document.getElementById('panel'), list = document.getElementById('list'), badge = document.getElementById('badge');
+function render(anim) {
+  const n = items.filter(i => i.u).length;
+  badge.textContent = n; badge.classList.toggle('zero', n === 0);
+  const shown = items.filter(i => tab === 'all' || i.u);
+  list.innerHTML = shown.length ? '' : '<div class="empty">' + (items.length ? 'No unread notifications' : 'You are all caught up') + '</div>';
+  shown.forEach((i, k) => {
+    const b = document.createElement('button');
+    b.className = 'it' + (i.u ? '' : ' read') + (anim ? ' an' : '');
+    if (anim) b.style.animationDelay = (250 + k * 120) + 'ms';
+    b.innerHTML = '<span class="a">' + i.a + '</span><span class="tx"><p class="tt">' + i.t + '</p><p class="bd">' + i.b + '</p><p class="tm">' + i.m + '</p></span><span class="u"></span>';
+    b.onclick = () => { i.u = !i.u; render(false); };
+    list.appendChild(b);
+  });
+}
+function toggle(open) { panel.classList.toggle('open', open); bell.setAttribute('aria-expanded', open); if (open) render(true); }
+bell.onclick = e => { e.stopPropagation(); toggle(!panel.classList.contains('open')); };
+panel.onclick = e => e.stopPropagation();
+document.addEventListener('click', () => toggle(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { tab = t.dataset.t; document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); render(false); });
+document.getElementById('markall').onclick = () => { items.forEach(i => i.u = false); render(false); };
+document.getElementById('clear').onclick = () => { items = []; render(false); };
+render(false);
+setTimeout(() => toggle(true), 1000);
+</script>
+</body>
+</html>
